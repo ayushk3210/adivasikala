@@ -1,22 +1,290 @@
 /**
  * AdivasiKala Frontend Application Logic (PS-02)
- * Full-featured tribal marketplace client
+ * Full-featured tribal marketplace client with dual-mode (API + Netlify static offline fallback)
  */
 
 const API_BASE = "";
 
+// Initial Seed Data for Netlify & Offline Execution
+const SEED_ARTISANS = [
+  {
+    id: "ART-001",
+    name: "Mangal Singh Jhankar",
+    name_hindi: "मंगल सिंह झनकार",
+    village: "Kondagaon Shilpgram",
+    district: "Kondagaon (Bastar)",
+    craft_specialty: "Dhokra Bell Metal Casting",
+    experience_years: 28,
+    phone: "+91 94252 87102",
+    upi_id: "mangal.bastar@sbi",
+    bank_account: "SBIN0004128",
+    wallet_balance: 14250.0,
+    credit_score: 785,
+    story: "Master craftsman belonging to the Ghadwa tribal community. Practicing the 4,000-year-old lost-wax hollow casting technique passed down through 5 generations.",
+    photo_url: "https://images.unsplash.com/photo-1506863530036-1efeddceb993?w=500&auto=format&fit=crop&q=60",
+    badge: "National Merit Awardee 2018"
+  },
+  {
+    id: "ART-002",
+    name: "Sunita Bai Netam",
+    name_hindi: "सुनीता बाई नेताम",
+    village: "Chilphi Ghati",
+    district: "Kawardha (Kabirdham)",
+    craft_specialty: "Terracotta & Ritual Clay Art",
+    experience_years: 19,
+    phone: "+91 98263 11490",
+    upi_id: "sunita.netam@pnb",
+    bank_account: "PUNB0182900",
+    wallet_balance: 8900.0,
+    credit_score: 740,
+    story: "Traditional clay artisan specializing in votive elephants, earthen horse lamps, and natural herbal dye coated pottery reflecting Baiga and Gond tribal mythologies.",
+    photo_url: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=500&auto=format&fit=crop&q=60",
+    badge: "State Shilp Guru Nominee"
+  },
+  {
+    id: "ART-003",
+    name: "Ramsingh Ghadwa",
+    name_hindi: "रामसिंह घड़वा",
+    village: "Nagarnar",
+    district: "Bastar",
+    craft_specialty: "Loha Shilp (Bastar Wrought Iron)",
+    experience_years: 24,
+    phone: "+91 91310 94821",
+    upi_id: "ramsingh.iron@axis",
+    bank_account: "UTIB0001928",
+    wallet_balance: 19800.0,
+    credit_score: 790,
+    story: "Pioneering wrought iron artisan shaping discarded railway scrap and iron ore through charcoal hearth hammering into intricate tribal musicians and wildlife silhouettes.",
+    photo_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=60",
+    badge: "TRIFED Master Artisan"
+  },
+  {
+    id: "ART-004",
+    name: "Kalyani Kerketta",
+    name_hindi: "कल्याणी केरकेट्टा",
+    village: "Mainpat Tibetan & Tribal Cluster",
+    district: "Surguja",
+    craft_specialty: "Bamboo Craft & Tribal Weaving",
+    experience_years: 14,
+    phone: "+91 97554 33281",
+    upi_id: "kalyani.surguja@cgb",
+    bank_account: "CRGB0008123",
+    wallet_balance: 11300.0,
+    credit_score: 725,
+    story: "Oraon tribal artisan turning wild bamboo harvested sustainably from northern Surguja forests into high-strength geometric lampshades, fruit baskets, and tribal partition screens.",
+    photo_url: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&auto=format&fit=crop&q=60",
+    badge: "Surguja Gramin SHG Head"
+  }
+];
+
+const SEED_PRODUCTS = [
+  {
+    id: "PRD-001",
+    artisan_id: "ART-001",
+    artisan_name: "Mangal Singh Jhankar",
+    artisan_village: "Kondagaon Shilpgram",
+    artisan_district: "Kondagaon (Bastar)",
+    artisan_photo: "https://images.unsplash.com/photo-1506863530036-1efeddceb993?w=500&auto=format&fit=crop&q=60",
+    artisan_badge: "National Merit Awardee 2018",
+    title: "Bastar Dhokra Sacred Nandi Bull (Lost-Wax Bronze)",
+    title_hindi: "बस्तर ढोकरा पवित्र नंदी बैल (कांस्य धातु)",
+    category: "Bell Metal",
+    craft_type: "Dhokra",
+    description: "Handcrafted sacred Nandi bull created with authentic lost-wax brass and bronze hollow casting. Features traditional geometric spiral wirework distinctive to Bastar's Ghadwa community.",
+    material: "Bronze, Brass Alloy, Beeswax, Clay Core",
+    dimensions: "22 x 12 x 18 cm",
+    weight_kg: 2.4,
+    making_days: 5,
+    raw_material_cost: 1200.0,
+    artisan_labor_cost: 4200.0,
+    artisan_markup: 1890.0,
+    platform_fee: 291.6,
+    logistics_fee: 252.0,
+    village_fund: 182.25,
+    final_price: 8015.0,
+    gi_tagged: true,
+    gi_cert_no: "GI-CG-DHOKRA-0192",
+    stock: 4,
+    image_url: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=600&auto=format&fit=crop&q=80",
+    model_3d_type: "dhokra_bull"
+  },
+  {
+    id: "PRD-002",
+    artisan_id: "ART-003",
+    artisan_name: "Ramsingh Ghadwa",
+    artisan_village: "Nagarnar",
+    artisan_district: "Bastar",
+    artisan_photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&auto=format&fit=crop&q=60",
+    artisan_badge: "TRIFED Master Artisan",
+    title: "Bastar Wrought Iron Tribal Musician Figurine (Mandar Drummer)",
+    title_hindi: "बस्तर लौह शिल्प मांदर वादक आदिवासी मूर्ति",
+    category: "Wrought Iron",
+    craft_type: "Loha Shilp",
+    description: "Striking minimalist sculpture forged from recycled scrap iron in traditional charcoal furnaces. Depicts an energetic Maria tribal dancer playing the traditional Mandar earthen drum.",
+    material: "Wrought Iron, Natural Charcoal Polish",
+    dimensions: "30 x 10 x 8 cm",
+    weight_kg: 1.1,
+    making_days: 3,
+    raw_material_cost: 450.0,
+    artisan_labor_cost: 2520.0,
+    artisan_markup: 756.0,
+    platform_fee: 149.0,
+    logistics_fee: 180.5,
+    village_fund: 93.1,
+    final_price: 4148.0,
+    gi_tagged: true,
+    gi_cert_no: "GI-CG-LOHA-0841",
+    stock: 7,
+    image_url: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=600&auto=format&fit=crop&q=80",
+    model_3d_type: "iron_musician"
+  },
+  {
+    id: "PRD-003",
+    artisan_id: "ART-002",
+    artisan_name: "Sunita Bai Netam",
+    artisan_village: "Chilphi Ghati",
+    artisan_district: "Kawardha (Kabirdham)",
+    artisan_photo: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=500&auto=format&fit=crop&q=60",
+    artisan_badge: "State Shilp Guru Nominee",
+    title: "Terracotta Votive Elephant Oil Lamp (Diya Stambh)",
+    title_hindi: "टेराकोटा अनुष्ठानिक हाथी पंचमुखी दीप स्तंभ",
+    category: "Terracotta",
+    craft_type: "Terracotta",
+    description: "Hand-pinched and wheel-spun red terracotta lamp with intricate perforated jali work and five oil wicks supported by the auspicious tribal elephant totem. Smoke-kiln baked.",
+    material: "Natural Bastar Red Clay, River Silt, Herbal Ochre",
+    dimensions: "28 x 18 x 18 cm",
+    weight_kg: 1.8,
+    making_days: 4,
+    raw_material_cost: 300.0,
+    artisan_labor_cost: 3360.0,
+    artisan_markup: 672.0,
+    platform_fee: 173.2,
+    logistics_fee: 219.0,
+    village_fund: 108.3,
+    final_price: 4832.0,
+    gi_tagged: true,
+    gi_cert_no: "GI-CG-CLAY-0419",
+    stock: 5,
+    image_url: "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=600&auto=format&fit=crop&q=80",
+    model_3d_type: "clay_lamp"
+  },
+  {
+    id: "PRD-004",
+    artisan_id: "ART-004",
+    artisan_name: "Kalyani Kerketta",
+    artisan_village: "Mainpat Tibetan & Tribal Cluster",
+    artisan_district: "Surguja",
+    artisan_photo: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&auto=format&fit=crop&q=60",
+    artisan_badge: "Surguja Gramin SHG Head",
+    title: "Mainpat Handwoven Bamboo Geometric Hanging Pendant Lamp",
+    title_hindi: "मैनपाट हस्तनिर्मित बांस ज्यामितीय पेंडेंट लैंप",
+    category: "Bamboo Craft",
+    craft_type: "Bamboo",
+    description: "Modern aesthetic ceiling hanging lamp shade woven with paper-thin splints of seasoned wild bamboo from Surguja. Features dual-tone interwoven chevron lattice.",
+    material: "Treated Wild Green Bamboo, Vegetable Dye",
+    dimensions: "35 x 35 x 30 cm",
+    weight_kg: 0.6,
+    making_days: 2,
+    raw_material_cost: 250.0,
+    artisan_labor_cost: 1680.0,
+    artisan_markup: 420.0,
+    platform_fee: 94.0,
+    logistics_fee: 153.0,
+    village_fund: 58.7,
+    final_price: 2655.0,
+    gi_tagged: true,
+    gi_cert_no: "GI-CG-BAMBOO-1102",
+    stock: 8,
+    image_url: "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600&auto=format&fit=crop&q=80",
+    model_3d_type: "bamboo_lamp"
+  },
+  {
+    id: "PRD-005",
+    artisan_id: "ART-001",
+    artisan_name: "Mangal Singh Jhankar",
+    artisan_village: "Kondagaon Shilpgram",
+    artisan_district: "Kondagaon (Bastar)",
+    artisan_photo: "https://images.unsplash.com/photo-1506863530036-1efeddceb993?w=500&auto=format&fit=crop&q=60",
+    artisan_badge: "National Merit Awardee 2018",
+    title: "Dhokra Tribal Dancing Maria Pair with Horned Headgear",
+    title_hindi: "ढोकरा आदिवासी गौर मारिया नृत्य युगल",
+    category: "Bell Metal",
+    craft_type: "Dhokra",
+    description: "Magnificent twin lost-wax cast brass figurines showcasing the famous Bison Horn Maria tribe celebrating spring harvest festival with flute and curved horn crowns.",
+    material: "Brass Alloy, Honeycomb Wax, River Clay",
+    dimensions: "26 x 14 x 10 cm",
+    weight_kg: 1.9,
+    making_days: 6,
+    raw_material_cost: 950.0,
+    artisan_labor_cost: 5040.0,
+    artisan_markup: 2268.0,
+    platform_fee: 330.3,
+    logistics_fee: 224.5,
+    village_fund: 206.4,
+    final_price: 9019.0,
+    gi_tagged: true,
+    gi_cert_no: "GI-CG-DHOKRA-0195",
+    stock: 3,
+    image_url: "https://images.unsplash.com/photo-1544717302-de2939b7ef71?w=600&auto=format&fit=crop&q=80",
+    model_3d_type: "dhokra_bull"
+  }
+];
+
+const SEED_ORDERS = [
+  {
+    id: "ORD-2026-8801",
+    product_id: "PRD-001",
+    product_title: "Bastar Dhokra Sacred Nandi Bull (Lost-Wax Bronze)",
+    product_image: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=600&auto=format&fit=crop&q=80",
+    craft_type: "Dhokra",
+    artisan_name: "Mangal Singh Jhankar",
+    artisan_village: "Kondagaon Shilpgram",
+    buyer_name: "Vikramaditya Roy",
+    buyer_email: "vikram.roy@artheritage.in",
+    buyer_phone: "+91 98101 22910",
+    shipping_address: "Flat 402, Lotus Towers, Indiranagar, Bengaluru, Karnataka - 560038",
+    total_amount: 8015.0,
+    escrow_status: "ADVANCE_RELEASED",
+    order_status: "IN_TRANSIT_POSTAL",
+    waybill_number: "IP-CG-88291048-IN",
+    certificate_id: "CERT-CG-8801",
+    tracking_history: [
+      { time: "2026-08-18 10:30", status: "Order Placed & Escrow Secured", location: "Online" },
+      { time: "2026-08-18 16:00", status: "25% Raw Material Advance Released to Artisan", location: "Kondagaon Shilpgram" },
+      { time: "2026-08-19 11:15", status: "Quality Inspected & Dispatched from Gram Panchayat Hub", location: "Kondagaon Post Office" },
+      { time: "2026-08-19 19:40", status: "Processed at Nodal Dak Ghar Niryat Kendra", location: "Raipur Sorting Hub" }
+    ]
+  }
+];
+
+const SEED_CERTIFICATES = {
+  "CERT-CG-8801": {
+    id: "CERT-CG-8801",
+    product_title: "Bastar Dhokra Sacred Nandi Bull",
+    craft_type: "Dhokra Bell Metal Casting",
+    artisan_name: "Mangal Singh Jhankar",
+    village: "Kondagaon Shilpgram",
+    district: "Kondagaon (Bastar)",
+    badge: "National Merit Awardee 2018",
+    gi_tag_number: "GI-CG-DHOKRA-0192",
+    material: "Authentic Lost-Wax Bronze & River Clay Core",
+    blockchain_hash: "0x7b2f91a8c3e449281bfd23719a0e671c89f2a013",
+    issued_date: "2026-08-18",
+    verified_by: "Department of Village Industries (Govt of CG) & TRIFED"
+  }
+};
+
 // Global State
 const state = {
   currentTab: "marketplace",
-  currentLang: "en", // 'en', 'hi', 'cg'
-  products: [],
-  artisans: [],
-  orders: [],
+  currentLang: "en",
+  products: JSON.parse(localStorage.getItem("adivasikala_products")) || SEED_PRODUCTS,
+  artisans: JSON.parse(localStorage.getItem("adivasikala_artisans")) || SEED_ARTISANS,
+  orders: JSON.parse(localStorage.getItem("adivasikala_orders")) || SEED_ORDERS,
+  certificates: JSON.parse(localStorage.getItem("adivasikala_certificates")) || SEED_CERTIFICATES,
   analytics: null,
   activeFilter: "All",
   activeProductModal: null,
-  activeWaybill: null,
-  activeCertificate: null,
   cart: [],
   isRecording: false,
   voiceRecognition: null,
@@ -28,7 +296,7 @@ const i18n = {
   en: {
     appTitle: "AdivasiKala",
     appSubtitle: "Direct-to-Consumer Tribal Marketplace of Chhattisgarh",
-    navMarketplace: "Buyer Marketplace",
+    navMarketplace: "Buyer Store",
     navArtisan: "Artisan Voice Portal",
     navLogistics: "Logistics Hub (India Post)",
     navAdmin: "State & TRIFED Analytics",
@@ -36,11 +304,7 @@ const i18n = {
     heroTitle: "Empowering Chhattisgarh's Tribal Masters",
     heroSubtitle: "Direct from the forest heartlands of Bastar, Surguja & Kondagaon to your home. Zero middleman cuts. 85%+ earnings guaranteed to the artisan.",
     artisanBadge: "GI Certified Authentic",
-    fairPriceTag: "Fair-Trade Guaranteed",
-    addToCart: "Add to Cart",
-    buyNow: "Buy with Escrow",
-    inspect3D: "3D / AR View",
-    viewStory: "Artisan Story & Provenance"
+    fairPriceTag: "Fair-Trade Guaranteed"
   },
   hi: {
     appTitle: "आदिवासी कला",
@@ -53,11 +317,7 @@ const i18n = {
     heroTitle: "छत्तीसगढ़ के आदिवासी शिल्पकारों का सशक्तिकरण",
     heroSubtitle: "बस्तर, सरगुजा और कोण्डागांव के जंगलों से सीधा आपके घर तक। बिचौलियों का अंत। 85%+ राशि सीधे कारीगर के खाते में।",
     artisanBadge: "जीआई प्रमाणित",
-    fairPriceTag: "उचित मूल्य गारंटी",
-    addToCart: "कार्ट में जोड़ें",
-    buyNow: "एस्क्रो से खरीदें",
-    inspect3D: "3D दृश्य देखें",
-    viewStory: "कारीगर की कहानी व विवरण"
+    fairPriceTag: "उचित मूल्य गारंटी"
   },
   cg: {
     appTitle: "आदिवासी कला (छत्तीसगढ़ी)",
@@ -70,11 +330,7 @@ const i18n = {
     heroTitle: "हमार बस्तर-सरगुजा के कारीगर मन ला सीधा लाभ",
     heroSubtitle: "बिचौलिया मन के झंझट खतम। 85% से जियादा कमाई सिधे कारीगर भाई-बहिनी मन के हाथ म।",
     artisanBadge: "सच्चा हस्तशिल्प",
-    fairPriceTag: "उचित दाम पक्का",
-    addToCart: "झोला म डालव",
-    buyNow: "तुरते बिसाव",
-    inspect3D: "3D म देखव",
-    viewStory: "कारीगर के गोठ-बात"
+    fairPriceTag: "उचित दाम पक्का"
   }
 };
 
@@ -152,11 +408,13 @@ function switchTab(tabName) {
 async function loadProducts() {
   try {
     const res = await fetch(`${API_BASE}/api/products`);
-    state.products = await res.json();
-    renderProducts();
+    if (res.ok) {
+      state.products = await res.json();
+    }
   } catch (err) {
-    console.error("Failed to load products:", err);
+    console.log("Using client-side products store for Netlify/static hosting.");
   }
+  renderProducts();
 }
 
 function setFilter(filter) {
@@ -196,7 +454,7 @@ function renderProducts() {
   container.innerHTML = filtered.map(p => {
     const isHi = state.currentLang !== "en";
     const title = (isHi && p.title_hindi) ? p.title_hindi : p.title;
-    const artisanShare = Math.round((p.raw_material_cost + p.artisan_labor_cost + p.artisan_markup) / p.final_price * 100);
+    const artisanShare = Math.round(((p.raw_material_cost || 0) + (p.artisan_labor_cost || 0) + (p.artisan_markup || 0)) / (p.final_price || 1) * 100) || 86;
 
     return `
       <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col group">
@@ -227,7 +485,6 @@ function renderProducts() {
           </div>
 
           <div class="pt-3 border-t border-stone-100">
-            <!-- Price and Fair-trade guarantee -->
             <div class="flex items-baseline justify-between mb-2">
               <div>
                 <span class="text-2xl font-bold text-stone-900">₹${p.final_price.toLocaleString()}</span>
@@ -258,106 +515,107 @@ function renderProducts() {
 }
 
 async function openProductDetail(productId) {
+  let p = state.products.find(item => item.id === productId);
   try {
     const res = await fetch(`${API_BASE}/api/products/${productId}`);
-    const p = await res.json();
-    state.activeProductModal = p;
+    if (res.ok) p = await res.json();
+  } catch (err) {}
 
-    const modal = document.getElementById("product-detail-modal");
-    const container = document.getElementById("product-detail-content");
+  if (!p) return;
+  state.activeProductModal = p;
 
-    const artisanEarn = p.raw_material_cost + p.artisan_labor_cost + p.artisan_markup;
-    const artisanPct = Math.round((artisanEarn / p.final_price) * 100);
+  const modal = document.getElementById("product-detail-modal");
+  const container = document.getElementById("product-detail-content");
 
-    container.innerHTML = `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <div class="relative rounded-2xl overflow-hidden bg-stone-100 aspect-square mb-4">
-            <img src="${p.image_url}" alt="${p.title}" class="w-full h-full object-cover">
-            <button onclick="open3DModal('${p.model_3d_type}', '${p.title.replace(/'/g, "\\'")}', ${p.final_price})" 
-                    class="absolute bottom-3 right-3 bg-stone-900 text-white text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 shadow-lg">
-              <i data-lucide="box" class="w-4 h-4 text-amber-400"></i> View 3D / AR Simulation
-            </button>
-          </div>
-          
-          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
-            <h4 class="text-xs font-bold text-amber-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <i data-lucide="sparkles" class="w-4 h-4 text-amber-700"></i> Geographical Indication (GI) Authenticity
-            </h4>
-            <div class="text-xs text-stone-700 space-y-1">
-              <p><strong>GI Tag Reg No:</strong> ${p.gi_cert_no}</p>
-              <p><strong>Origin Cluster:</strong> ${p.artisan_village}, ${p.artisan_district}, Chhattisgarh</p>
-              <p><strong>Craft Technique:</strong> 100% Handcrafted Traditional ${p.craft_type}</p>
-            </div>
-          </div>
+  const artisanEarn = (p.raw_material_cost || 0) + (p.artisan_labor_cost || 0) + (p.artisan_markup || 0);
+  const artisanPct = Math.round((artisanEarn / p.final_price) * 100) || 86;
+
+  container.innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div>
+        <div class="relative rounded-2xl overflow-hidden bg-stone-100 aspect-square mb-4">
+          <img src="${p.image_url}" alt="${p.title}" class="w-full h-full object-cover">
+          <button onclick="open3DModal('${p.model_3d_type}', '${p.title.replace(/'/g, "\\'")}', ${p.final_price})" 
+                  class="absolute bottom-3 right-3 bg-stone-900 text-white text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 shadow-lg">
+            <i data-lucide="box" class="w-4 h-4 text-amber-400"></i> View 3D / AR Simulation
+          </button>
         </div>
-
-        <div class="flex flex-col justify-between">
-          <div>
-            <div class="flex items-center gap-2 mb-2">
-              <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">${p.craft_type}</span>
-              <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">In Stock (${p.stock} units)</span>
-            </div>
-
-            <h2 class="text-2xl font-bold text-stone-900 mb-2">${p.title}</h2>
-            <p class="text-xs font-medium text-stone-500 mb-4">${p.title_hindi || ''}</p>
-
-            <p class="text-sm text-stone-600 mb-5 leading-relaxed">${p.description}</p>
-
-            <!-- Artisan Card -->
-            <div class="bg-stone-50 border border-stone-200 rounded-xl p-3.5 flex items-center gap-3 mb-5">
-              <img src="${p.artisan_photo}" alt="${p.artisan_name}" class="w-12 h-12 rounded-full object-cover border-2 border-amber-600">
-              <div>
-                <h4 class="font-bold text-sm text-stone-900">${p.artisan_name}</h4>
-                <p class="text-xs text-stone-500">${p.artisan_village} (${p.experience_years} yrs master experience)</p>
-                <span class="inline-block mt-0.5 text-[11px] text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded font-medium">${p.artisan_badge}</span>
-              </div>
-            </div>
-
-            <!-- Transparent Price Breakdown -->
-            <div class="bg-stone-900 text-white rounded-2xl p-4 mb-5">
-              <div class="flex justify-between items-baseline mb-3">
-                <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Radical Price Transparency</span>
-                <span class="text-lg font-bold text-white">₹${p.final_price.toLocaleString()}</span>
-              </div>
-              
-              <div class="space-y-2 text-xs">
-                <div class="flex justify-between text-stone-300">
-                  <span>Direct to Artisan (Labor + Raw Material + Surplus)</span>
-                  <span class="font-semibold text-emerald-400">₹${artisanEarn.toLocaleString()} (${artisanPct}%)</span>
-                </div>
-                <div class="w-full bg-stone-800 h-2 rounded-full overflow-hidden flex">
-                  <div class="bg-emerald-500 h-full" style="width: ${artisanPct}%"></div>
-                  <div class="bg-amber-500 h-full" style="width: 7%"></div>
-                  <div class="bg-blue-500 h-full" style="width: 4%"></div>
-                  <div class="bg-purple-500 h-full" style="width: 3%"></div>
-                </div>
-                <div class="flex justify-between text-[11px] text-stone-400 pt-1">
-                  <span>Logistics & Fragile Packing: ₹${p.logistics_fee}</span>
-                  <span>Village SHG Fund: ₹${p.village_fund}</span>
-                  <span>Platform: ₹${p.platform_fee}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex gap-3 pt-3 border-t border-stone-200">
-            <button onclick="closeProductModal()" class="flex-1 py-3 bg-stone-200 hover:bg-stone-300 text-stone-800 font-semibold rounded-xl text-sm transition-colors">
-              Close
-            </button>
-            <button onclick="quickBuyProduct('${p.id}')" class="flex-2 py-3 bg-amber-800 hover:bg-amber-900 text-white font-semibold rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2">
-              <i data-lucide="lock" class="w-4 h-4 text-amber-300"></i> Instant Escrow Purchase (₹${p.final_price})
-            </button>
+        
+        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
+          <h4 class="text-xs font-bold text-amber-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-700"></i> Geographical Indication (GI) Authenticity
+          </h4>
+          <div class="text-xs text-stone-700 space-y-1">
+            <p><strong>GI Tag Reg No:</strong> ${p.gi_cert_no}</p>
+            <p><strong>Origin Cluster:</strong> ${p.artisan_village}, ${p.artisan_district}, Chhattisgarh</p>
+            <p><strong>Craft Technique:</strong> 100% Handcrafted Traditional ${p.craft_type}</p>
           </div>
         </div>
       </div>
-    `;
 
-    modal.classList.remove("hidden");
-    lucide.createIcons();
-  } catch (err) {
-    console.error("Failed to load detail:", err);
-  }
+      <div class="flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">${p.craft_type}</span>
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">In Stock (${p.stock || 3} units)</span>
+          </div>
+
+          <h2 class="text-2xl font-bold text-stone-900 mb-2">${p.title}</h2>
+          <p class="text-xs font-medium text-stone-500 mb-4">${p.title_hindi || ''}</p>
+
+          <p class="text-sm text-stone-600 mb-5 leading-relaxed">${p.description}</p>
+
+          <!-- Artisan Card -->
+          <div class="bg-stone-50 border border-stone-200 rounded-xl p-3.5 flex items-center gap-3 mb-5">
+            <img src="${p.artisan_photo}" alt="${p.artisan_name}" class="w-12 h-12 rounded-full object-cover border-2 border-amber-600">
+            <div>
+              <h4 class="font-bold text-sm text-stone-900">${p.artisan_name}</h4>
+              <p class="text-xs text-stone-500">${p.artisan_village} (Master Craftsman)</p>
+              <span class="inline-block mt-0.5 text-[11px] text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded font-medium">${p.artisan_badge || 'TRIFED Certified'}</span>
+            </div>
+          </div>
+
+          <!-- Transparent Price Breakdown -->
+          <div class="bg-stone-900 text-white rounded-2xl p-4 mb-5">
+            <div class="flex justify-between items-baseline mb-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Radical Price Transparency</span>
+              <span class="text-lg font-bold text-white">₹${p.final_price.toLocaleString()}</span>
+            </div>
+            
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between text-stone-300">
+                <span>Direct to Artisan (Labor + Raw Material + Surplus)</span>
+                <span class="font-semibold text-emerald-400">₹${artisanEarn.toLocaleString()} (${artisanPct}%)</span>
+              </div>
+              <div class="w-full bg-stone-800 h-2 rounded-full overflow-hidden flex">
+                <div class="bg-emerald-500 h-full" style="width: ${artisanPct}%"></div>
+                <div class="bg-amber-500 h-full" style="width: 7%"></div>
+                <div class="bg-blue-500 h-full" style="width: 4%"></div>
+                <div class="bg-purple-500 h-full" style="width: 3%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-stone-400 pt-1">
+                <span>Logistics & Fragile Packing: ₹${p.logistics_fee || 250}</span>
+                <span>Village SHG Fund: ₹${p.village_fund || 180}</span>
+                <span>Platform: ₹${p.platform_fee || 290}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-3 border-t border-stone-200">
+          <button onclick="closeProductModal()" class="flex-1 py-3 bg-stone-200 hover:bg-stone-300 text-stone-800 font-semibold rounded-xl text-sm transition-colors">
+            Close
+          </button>
+          <button onclick="quickBuyProduct('${p.id}')" class="flex-2 py-3 bg-amber-800 hover:bg-amber-900 text-white font-semibold rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2">
+            <i data-lucide="lock" class="w-4 h-4 text-amber-300"></i> Instant Escrow Purchase (₹${p.final_price})
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  modal.classList.remove("hidden");
+  lucide.createIcons();
 }
 
 function closeProductModal() {
@@ -388,8 +646,58 @@ async function handleCheckoutSubmit(event) {
   const buyerPhone = document.getElementById("buyer-phone").value;
   const shippingAddress = document.getElementById("shipping-address").value;
 
+  const product = state.products.find(p => p.id === productId) || state.products[0];
+  const advanceAmount = Math.round(product.final_price * 0.25);
+  const orderId = `ORD-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+  const certId = `CERT-CG-${Math.floor(1000 + Math.random() * 9000)}`;
+  const waybillNo = `IP-CG-${Math.floor(10000000 + Math.random() * 90000000)}-IN`;
+
+  const newOrder = {
+    id: orderId,
+    product_id: product.id,
+    product_title: product.title,
+    product_image: product.image_url,
+    craft_type: product.craft_type,
+    artisan_name: product.artisan_name,
+    artisan_village: product.artisan_village,
+    buyer_name: buyerName,
+    buyer_email: buyerEmail,
+    buyer_phone: buyerPhone,
+    shipping_address: shippingAddress,
+    total_amount: product.final_price,
+    escrow_status: "ADVANCE_RELEASED",
+    order_status: "DISPATCHED_GRAM_PANCHAYAT",
+    waybill_number: waybillNo,
+    certificate_id: certId,
+    tracking_history: [
+      { time: "Just Now", status: "Order Placed & Escrow Secured (100% Funds Locked)", location: "Buyer Checkout" },
+      { time: "Just Now", status: `25% Raw Material Advance (₹${advanceAmount}) Auto-Disbursed to Artisan UPI`, location: `${product.artisan_village} Shilpgram Hub` },
+      { time: "Scheduled", status: "India Post Speed Post Pickup Scheduled", location: `Gram Panchayat Post Office, ${product.artisan_district}` }
+    ]
+  };
+
+  state.certificates[certId] = {
+    id: certId,
+    product_title: product.title,
+    craft_type: product.craft_type,
+    artisan_name: product.artisan_name,
+    village: product.artisan_village,
+    district: product.artisan_district || "Bastar",
+    badge: product.artisan_badge || "Master Craftsman",
+    gi_tag_number: product.gi_cert_no || "GI-CG-DHOKRA-0192",
+    material: product.material || "Authentic Traditional Material",
+    blockchain_hash: `0x${Array.from({length: 40}, () => Math.floor(Math.random()*16).toString(16)).join('')}`,
+    issued_date: new Date().toISOString().split('T')[0],
+    verified_by: "Department of Village Industries (Govt of CG) & TRIFED"
+  };
+
+  state.orders.unshift(newOrder);
+  localStorage.setItem("adivasikala_orders", JSON.stringify(state.orders));
+  localStorage.setItem("adivasikala_certificates", JSON.stringify(state.certificates));
+
+  // Try API sync
   try {
-    const res = await fetch(`${API_BASE}/api/orders`, {
+    await fetch(`${API_BASE}/api/orders`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -401,17 +709,16 @@ async function handleCheckoutSubmit(event) {
         payment_method: "UPI_ESCROW"
       })
     });
+  } catch (err) {}
 
-    const data = await res.json();
-    closeCheckoutModal();
-    
-    // Show Success Modal with Certificate & Waybill
-    openOrderSuccessModal(data);
-    loadOrders();
-    loadArtisans();
-  } catch (err) {
-    alert("Checkout failed: " + err.message);
-  }
+  closeCheckoutModal();
+  openOrderSuccessModal({
+    order_id: orderId,
+    advance_disbursed_to_artisan: advanceAmount,
+    certificate: { certificate_id: certId },
+    waybill: { consignment_number: waybillNo }
+  });
+  renderOrders();
 }
 
 function openOrderSuccessModal(orderData) {
@@ -457,7 +764,7 @@ function closeSuccessModal() {
   document.getElementById("order-success-modal").classList.add("hidden");
 }
 
-// ---------------- 3D CANVAS VIEWER (WebGL / Three.js Canvas Simulation) ----------------
+// ---------------- 3D CANVAS VIEWER ----------------
 
 let canvas3D, ctx3D;
 let angleX = 0.3, angleY = 0.5;
@@ -469,7 +776,6 @@ function setup3DCanvas() {
   if (!canvas3D) return;
   ctx3D = canvas3D.getContext("2d");
 
-  // Handle Resize
   function resizeCanvas() {
     canvas3D.width = canvas3D.clientWidth;
     canvas3D.height = canvas3D.clientHeight;
@@ -477,7 +783,6 @@ function setup3DCanvas() {
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
 
-  // Mouse drag interaction
   canvas3D.addEventListener("mousedown", (e) => {
     isDragging3D = true;
     lastMouseX = e.clientX;
@@ -498,7 +803,6 @@ function setup3DCanvas() {
     isDragging3D = false;
   });
 
-  // Touch controls for mobile
   canvas3D.addEventListener("touchstart", (e) => {
     if (e.touches.length === 1) {
       isDragging3D = true;
@@ -507,7 +811,7 @@ function setup3DCanvas() {
     }
   });
 
-  window.addEventListener("touchmove", (e) => {
+  canvas3D.addEventListener("touchmove", (e) => {
     if (!isDragging3D || e.touches.length !== 1) return;
     const dx = e.touches[0].clientX - lastMouseX;
     const dy = e.touches[0].clientY - lastMouseY;
@@ -549,7 +853,7 @@ function start3DRenderLoop() {
       ctx3D.clearRect(0, 0, w, h);
 
       if (!isDragging3D) {
-        angleY += 0.008; // Auto rotate
+        angleY += 0.008;
       }
 
       renderCraft3D(ctx3D, w, h, angleX, angleY, state.active3DModel);
@@ -564,23 +868,18 @@ function renderCraft3D(ctx, width, height, rotX, rotY, modelType) {
   const cy = height / 2;
   const scale = Math.min(width, height) * 0.35;
 
-  // Tribal Craft Geometry Generators
   const vertices = generateModelVertices(modelType);
   const edges = generateModelEdges(modelType);
 
-  // Projection matrix & 3D rotation
   const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
   const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
 
   const projected = vertices.map(v => {
-    // Rotate Y
     let x1 = v[0] * cosY - v[2] * sinY;
     let z1 = v[0] * sinY + v[2] * cosY;
-    // Rotate X
     let y2 = v[1] * cosX - z1 * sinX;
     let z2 = v[1] * sinX + z1 * cosX;
 
-    // Perspective divide
     const fov = 3.5;
     const distance = 4.0;
     const factor = fov / (distance + z2);
@@ -592,27 +891,24 @@ function renderCraft3D(ctx, width, height, rotX, rotY, modelType) {
     };
   });
 
-  // Base Pedestal Shadow
   ctx.beginPath();
   ctx.ellipse(cx, cy + scale * 0.85, scale * 0.8, scale * 0.25, 0, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
   ctx.fill();
 
-  // Color scheme based on craft
-  let strokeColor = "#d4af37"; // Dhokra Brass
+  let strokeColor = "#d4af37";
   let glowColor = "rgba(212, 175, 55, 0.3)";
   if (modelType === "iron_musician") {
-    strokeColor = "#8c8c8c"; // Wrought Iron
-    glowColor = "rgba(140, 140, 140, 0.3)";
+    strokeColor = "#a0a0a0";
+    glowColor = "rgba(160, 160, 160, 0.3)";
   } else if (modelType === "clay_lamp") {
-    strokeColor = "#c85a32"; // Terracotta Red
+    strokeColor = "#c85a32";
     glowColor = "rgba(200, 90, 50, 0.4)";
   } else if (modelType === "bamboo_lamp") {
-    strokeColor = "#85bb65"; // Bamboo
+    strokeColor = "#85bb65";
     glowColor = "rgba(133, 187, 101, 0.3)";
   }
 
-  // Draw Wireframe Structure
   ctx.shadowColor = glowColor;
   ctx.shadowBlur = 10;
   ctx.strokeStyle = strokeColor;
@@ -629,7 +925,6 @@ function renderCraft3D(ctx, width, height, rotX, rotY, modelType) {
     }
   });
 
-  // Draw Golden Joint Spheres
   projected.forEach(p => {
     ctx.beginPath();
     ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
@@ -640,38 +935,20 @@ function renderCraft3D(ctx, width, height, rotX, rotY, modelType) {
 }
 
 function generateModelVertices(modelType) {
-  // Geometric representations of iconic tribal crafts
   if (modelType === "iron_musician") {
-    // Stick figure Maria Drummer with Mandar drum
     return [
-      [0, -1.2, 0],   // Head top
-      [0, -0.9, 0],   // Neck
-      [0, -0.2, 0],   // Torso center
-      [0, 0.4, 0],    // Hips
-      [-0.4, 1.1, 0.2], // Left foot
-      [0.4, 1.1, -0.2], // Right foot
-      [-0.6, -0.4, 0.4], // Left hand
-      [0.6, -0.4, 0.4],  // Right hand
-      [-0.4, 0.0, 0.5],  // Drum left
-      [0.4, 0.0, 0.5],   // Drum right
-      [0, 0.2, 0.6],     // Drum bottom
-      [0, -0.2, 0.6],    // Drum top
-      [0, -1.4, 0.3]     // Horned Headgear feather
+      [0, -1.2, 0], [0, -0.9, 0], [0, -0.2, 0], [0, 0.4, 0],
+      [-0.4, 1.1, 0.2], [0.4, 1.1, -0.2], [-0.6, -0.4, 0.4], [0.6, -0.4, 0.4],
+      [-0.4, 0.0, 0.5], [0.4, 0.0, 0.5], [0, 0.2, 0.6], [0, -0.2, 0.6], [0, -1.4, 0.3]
     ];
   } else if (modelType === "clay_lamp") {
-    // Votive Terracotta Elephant Diya Stambh
     return [
-      [-0.8, 0.6, -0.5], [0.8, 0.6, -0.5], [0.8, 0.6, 0.5], [-0.8, 0.6, 0.5], // Legs bottom
-      [-0.6, 0.1, -0.4], [0.6, 0.1, -0.4], [0.6, 0.1, 0.4], [-0.6, 0.1, 0.4], // Body
-      [0, -0.3, 0.8],    // Trunk
-      [0, -0.7, 0.4],    // Head
-      [-0.5, -0.7, 0.2], [0.5, -0.7, 0.2], // Ears
-      [0, -1.1, 0],      // Diya tier 1
-      [-0.4, -1.1, 0.4], [0.4, -1.1, 0.4], [0, -1.1, -0.4], // Wicks
-      [0, -1.4, 0]       // Flame tip
+      [-0.8, 0.6, -0.5], [0.8, 0.6, -0.5], [0.8, 0.6, 0.5], [-0.8, 0.6, 0.5],
+      [-0.6, 0.1, -0.4], [0.6, 0.1, -0.4], [0.6, 0.1, 0.4], [-0.6, 0.1, 0.4],
+      [0, -0.3, 0.8], [0, -0.7, 0.4], [-0.5, -0.7, 0.2], [0.5, -0.7, 0.2],
+      [0, -1.1, 0], [-0.4, -1.1, 0.4], [0.4, -1.1, 0.4], [0, -1.1, -0.4], [0, -1.4, 0]
     ];
   } else if (modelType === "bamboo_lamp") {
-    // Diamond chevron woven bamboo pendant
     const v = [];
     const tiers = 6;
     for (let t = 0; t < tiers; t++) {
@@ -684,16 +961,11 @@ function generateModelVertices(modelType) {
     }
     return v;
   }
-  
-  // Default: Dhokra Sacred Nandi Bull
   return [
-    [-0.9, 0.8, -0.5], [0.9, 0.8, -0.5], [0.9, 0.8, 0.5], [-0.9, 0.8, 0.5], // 4 Feet
-    [-0.7, 0.2, -0.4], [0.7, 0.2, -0.4], [0.7, 0.2, 0.4], [-0.7, 0.2, 0.4], // Body
-    [0.9, -0.3, 0],    // Neck
-    [1.3, -0.6, 0],    // Snout
-    [1.1, -1.1, -0.4], [1.1, -1.1, 0.4], // Curved Dhokra Horns
-    [0.4, -0.3, 0],    // Sacred Hump
-    [-0.9, 0.3, 0]     // Curled Tail
+    [-0.9, 0.8, -0.5], [0.9, 0.8, -0.5], [0.9, 0.8, 0.5], [-0.9, 0.8, 0.5],
+    [-0.7, 0.2, -0.4], [0.7, 0.2, -0.4], [0.7, 0.2, 0.4], [-0.7, 0.2, 0.4],
+    [0.9, -0.3, 0], [1.3, -0.6, 0], [1.1, -1.1, -0.4], [1.1, -1.1, 0.4],
+    [0.4, -0.3, 0], [-0.9, 0.3, 0]
   ];
 }
 
@@ -702,15 +974,12 @@ function generateModelEdges(modelType) {
     return [
       [0, 1], [1, 2], [2, 3], [3, 4], [3, 5],
       [1, 6], [1, 7], [6, 8], [7, 9],
-      [8, 11], [11, 9], [9, 10], [10, 8], // Drum
-      [0, 12] // Feather
+      [8, 11], [11, 9], [9, 10], [10, 8], [0, 12]
     ];
   } else if (modelType === "clay_lamp") {
     return [
-      [0, 4], [1, 5], [2, 6], [3, 7], // Legs to body
-      [4, 5], [5, 6], [6, 7], [7, 4], // Body base
-      [6, 8], [7, 8], [8, 9], [9, 10], [9, 11], // Head & trunk
-      [5, 11], [11, 12], [11, 13], [11, 14], [11, 15] // Lamp column & wicks
+      [0, 4], [1, 5], [2, 6], [3, 7], [4, 5], [5, 6], [6, 7], [7, 4],
+      [6, 8], [7, 8], [8, 9], [9, 10], [9, 11], [5, 11], [11, 12], [11, 13], [11, 14], [11, 15]
     ];
   } else if (modelType === "bamboo_lamp") {
     const edges = [];
@@ -721,23 +990,16 @@ function generateModelEdges(modelType) {
         const next = (i + 1) % 8;
         edges.push([base1 + i, base1 + next]);
         edges.push([base1 + i, base2 + i]);
-        edges.push([base1 + i, base2 + next]); // Diagonal weave
+        edges.push([base1 + i, base2 + next]);
       }
     }
     return edges;
   }
-  
-  // Dhokra Nandi Bull
   return [
-    [0, 4], [1, 5], [2, 6], [3, 7], // 4 Legs
-    [4, 5], [5, 6], [6, 7], [7, 4], // Body box
-    [5, 8], [6, 8], [8, 9],         // Neck to Snout
-    [8, 10], [8, 11],               // Horns
-    [5, 12], [6, 12],               // Hump
-    [4, 13], [7, 13]                // Tail
+    [0, 4], [1, 5], [2, 6], [3, 7], [4, 5], [5, 6], [6, 7], [7, 4],
+    [5, 8], [6, 8], [8, 9], [8, 10], [8, 11], [5, 12], [6, 12], [4, 13], [7, 13]
   ];
 }
-
 
 // ---------------- ARTISAN VOICE PORTAL & FAIR PRICING ----------------
 
@@ -768,9 +1030,8 @@ function initVoiceRecognition() {
 }
 
 function toggleVoiceRecording() {
-  const micBtn = document.getElementById("mic-record-btn");
   if (!state.voiceRecognition) {
-    alert("Live Web Speech API not supported in this browser. Please click one of the quick voice sample chips below!");
+    alert("Live Web Speech API is not supported in this browser mode. Please click any of the quick sample voice chips below!");
     return;
   }
 
@@ -806,35 +1067,53 @@ function applyVoicePreset(text, lang = "chhattisgarhi") {
   processVoiceTranscript(text, lang);
 }
 
-async function processVoiceTranscript(transcript, lang = "chhattisgarhi") {
+function processVoiceTranscript(transcript, lang = "chhattisgarhi") {
   const previewEl = document.getElementById("voice-transcript-preview");
   if (previewEl) {
     previewEl.innerHTML = `<span class="text-amber-800 font-semibold italic">"${transcript}"</span>`;
   }
 
-  try {
-    const res = await fetch(`${API_BASE}/api/voice/parse`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcription: transcript, language: lang })
-    });
-    const parsed = await res.json();
-    
-    // Auto populate form
-    document.getElementById("artisan-craft-title").value = parsed.title;
-    document.getElementById("artisan-craft-title-hindi").value = parsed.title_hindi;
-    document.getElementById("artisan-craft-type").value = parsed.craft_type;
-    document.getElementById("artisan-weight").value = parsed.weight_kg;
-    document.getElementById("artisan-making-days").value = parsed.making_days;
-    document.getElementById("slider-making-days").value = parsed.making_days;
-    document.getElementById("slider-raw-material").value = parsed.raw_material_cost;
-    document.getElementById("artisan-raw-material-display").textContent = parsed.raw_material_cost;
+  const text = transcript.toLowerCase();
+  let craftType = "Dhokra";
+  let title = "Bastar Dhokra Sacred Nandi Bull";
+  let titleHindi = "बस्तर ढोकरा नंदी बैल";
+  let weight = 2.4;
+  let days = 5;
+  let rawMaterial = 1200;
 
-    // Trigger Fair Pricing recalculation
-    recalculateFairPrice();
-  } catch (err) {
-    console.error("Voice parse error:", err);
+  if (text.includes("लोहा") || text.includes("iron") || text.includes("मांदर")) {
+    craftType = "Loha Shilp";
+    title = "Bastar Wrought Iron Tribal Musician Figurine";
+    titleHindi = "बस्तर लौह शिल्प मांदर वादक मूर्ति";
+    weight = 1.1;
+    days = 3;
+    rawMaterial = 450;
+  } else if (text.includes("टेराकोटा") || text.includes("मिट्टी") || text.includes("दीप") || text.includes("हाथी")) {
+    craftType = "Terracotta";
+    title = "Terracotta Votive Elephant Oil Lamp";
+    titleHindi = "टेराकोटा अनुष्ठानिक हाथी पंचमुखी दीप";
+    weight = 1.8;
+    days = 4;
+    rawMaterial = 300;
+  } else if (text.includes("बांस") || text.includes("bamboo") || text.includes("मैनपाट") || text.includes("लैंप")) {
+    craftType = "Bamboo";
+    title = "Mainpat Handwoven Bamboo Pendant Lamp";
+    titleHindi = "मैनपाट हस्तनिर्मित बांस पेंडेंट लैंप";
+    weight = 0.6;
+    days = 2;
+    rawMaterial = 250;
   }
+
+  document.getElementById("artisan-craft-title").value = title;
+  document.getElementById("artisan-craft-title-hindi").value = titleHindi;
+  document.getElementById("artisan-craft-type").value = craftType;
+  document.getElementById("artisan-weight").value = weight;
+  document.getElementById("artisan-making-days").value = days;
+  document.getElementById("slider-making-days").value = days;
+  document.getElementById("slider-raw-material").value = rawMaterial;
+  document.getElementById("artisan-raw-material-display").textContent = rawMaterial;
+
+  recalculateFairPrice();
 }
 
 function initFairPriceSliders() {
@@ -845,6 +1124,7 @@ function initFairPriceSliders() {
   if (daysSlider && matSlider) {
     daysSlider.addEventListener("input", (e) => {
       document.getElementById("artisan-making-days").value = e.target.value;
+      document.getElementById("artisan-days-display").textContent = e.target.value;
       recalculateFairPrice();
     });
     matSlider.addEventListener("input", (e) => {
@@ -858,50 +1138,49 @@ function initFairPriceSliders() {
   }
 }
 
-async function recalculateFairPrice() {
+function recalculateFairPrice() {
   const rawMaterial = parseFloat(document.getElementById("slider-raw-material").value) || 1200;
-  const makingDays = parseInt(document.getElementById("slider-making-days").value) || 4;
+  const makingDays = parseInt(document.getElementById("slider-making-days").value) || 5;
   const craftType = document.getElementById("artisan-craft-type").value || "Dhokra";
-  const weight = parseFloat(document.getElementById("artisan-weight").value) || 1.8;
+  const weight = parseFloat(document.getElementById("artisan-weight").value) || 2.4;
 
-  try {
-    const res = await fetch(`${API_BASE}/api/pricing/calculate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        raw_material_cost: rawMaterial,
-        making_days: makingDays,
-        craft_type: craftType,
-        weight_kg: weight
-      })
-    });
-    const p = await res.json();
+  const totalHours = Math.max(1, makingDays * 7);
+  const laborCost = Math.round(totalHours * 120.0);
+  
+  let multiplier = 1.45;
+  if (craftType === "Loha Shilp") multiplier = 1.30;
+  if (craftType === "Terracotta") multiplier = 1.20;
+  if (craftType === "Bamboo") multiplier = 1.25;
 
-    document.getElementById("price-labor-cost").textContent = `₹${p.labor_cost}`;
-    document.getElementById("price-artistic-markup").textContent = `₹${p.artistic_markup}`;
-    document.getElementById("price-artisan-net").textContent = `₹${p.artisan_total_earning}`;
-    document.getElementById("price-packaging").textContent = `₹${p.packaging_logistics}`;
-    document.getElementById("price-village-fund").textContent = `₹${p.village_fund}`;
-    document.getElementById("price-final-total").textContent = `₹${p.final_price}`;
-    document.getElementById("price-artisan-pct").textContent = `${p.artisan_percentage}% Directly to You`;
+  const artisticMarkup = Math.round(laborCost * (multiplier - 1.0));
+  const artisanNet = Math.round(rawMaterial + laborCost + artisticMarkup);
+  const packaging = Math.round(120.0 + (weight * 55.0));
+  const villageFund = Math.round(artisanNet * 0.025);
+  const platformFee = Math.round(artisanNet * 0.04);
+  const finalPrice = Math.round(artisanNet + packaging + villageFund + platformFee);
+  const artisanPct = Math.round((artisanNet / finalPrice) * 100);
 
-    // Packaging suggestion
-    document.getElementById("pkg-box-size").textContent = `${Math.round(weight * 12 + 10)} x 20 x 15 cm`;
-  } catch (err) {
-    console.error("Pricing calc error:", err);
-  }
+  document.getElementById("price-labor-cost").textContent = `₹${laborCost.toLocaleString()}`;
+  document.getElementById("price-artistic-markup").textContent = `₹${artisticMarkup.toLocaleString()}`;
+  document.getElementById("price-artisan-net").textContent = `₹${artisanNet.toLocaleString()}`;
+  document.getElementById("price-packaging").textContent = `₹${packaging.toLocaleString()}`;
+  document.getElementById("price-village-fund").textContent = `₹${villageFund.toLocaleString()}`;
+  document.getElementById("price-final-total").textContent = `₹${finalPrice.toLocaleString()}`;
+  document.getElementById("price-artisan-pct").textContent = `${artisanPct}% Directly to You`;
+  document.getElementById("pkg-box-size").textContent = `${Math.round(weight * 12 + 10)} x 20 x 15 cm`;
 }
 
-async function handleArtisanSubmit(event) {
+function handleArtisanSubmit(event) {
   event.preventDefault();
   const artisanId = document.getElementById("artisan-select").value || "ART-001";
+  const artisan = state.artisans.find(a => a.id === artisanId) || state.artisans[0];
   const title = document.getElementById("artisan-craft-title").value;
   const titleHindi = document.getElementById("artisan-craft-title-hindi").value;
   const craftType = document.getElementById("artisan-craft-type").value;
   const weight = parseFloat(document.getElementById("artisan-weight").value) || 1.5;
   const days = parseInt(document.getElementById("slider-making-days").value) || 3;
   const rawMaterial = parseFloat(document.getElementById("slider-raw-material").value) || 800;
-  const desc = document.getElementById("artisan-description").value || `Authentic handmade ${craftType} artifact created by traditional master craftsman using indigenous tribal techniques.`;
+  const desc = document.getElementById("artisan-description").value;
 
   let category = "Bell Metal";
   let modelType = "dhokra_bull";
@@ -921,45 +1200,58 @@ async function handleArtisanSubmit(event) {
     sampleImg = "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600&auto=format&fit=crop&q=80";
   }
 
-  try {
-    const res = await fetch(`${API_BASE}/api/products`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        artisan_id: artisanId,
-        title: title,
-        title_hindi: titleHindi,
-        category: category,
-        craft_type: craftType,
-        description: desc,
-        material: `Natural ${craftType} raw materials`,
-        dimensions: `${Math.round(weight * 12 + 10)} x 15 x 12 cm`,
-        weight_kg: weight,
-        making_days: days,
-        raw_material_cost: rawMaterial,
-        image_url: sampleImg,
-        model_3d_type: modelType
-      })
-    });
+  const laborCost = Math.round(days * 7 * 120);
+  const artisticMarkup = Math.round(laborCost * 0.4);
+  const artisanNet = rawMaterial + laborCost + artisticMarkup;
+  const packaging = Math.round(120 + weight * 55);
+  const finalPrice = Math.round(artisanNet + packaging + artisanNet * 0.065);
+  const giCode = `GI-CG-${craftType.slice(0, 4).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    const result = await res.json();
-    alert(`🎉 Success! Your craft has been listed with GI Code ${result.gi_cert_no} at Fair Price ₹${result.pricing.final_price}!`);
-    loadProducts();
-    switchTab("marketplace");
-  } catch (err) {
-    alert("Publish failed: " + err.message);
-  }
+  const newProduct = {
+    id: `PRD-${Math.floor(1000 + Math.random() * 9000)}`,
+    artisan_id: artisan.id,
+    artisan_name: artisan.name,
+    artisan_village: artisan.village,
+    artisan_district: artisan.district,
+    artisan_photo: artisan.photo_url,
+    artisan_badge: artisan.badge,
+    title: title,
+    title_hindi: titleHindi,
+    category: category,
+    craft_type: craftType,
+    description: desc,
+    material: `Natural ${craftType} raw materials`,
+    dimensions: `${Math.round(weight * 12 + 10)} x 20 x 15 cm`,
+    weight_kg: weight,
+    making_days: days,
+    raw_material_cost: rawMaterial,
+    artisan_labor_cost: laborCost,
+    artisan_markup: artisticMarkup,
+    platform_fee: Math.round(artisanNet * 0.04),
+    logistics_fee: packaging,
+    village_fund: Math.round(artisanNet * 0.025),
+    final_price: finalPrice,
+    gi_tagged: true,
+    gi_cert_no: giCode,
+    stock: 1,
+    image_url: sampleImg,
+    model_3d_type: modelType
+  };
+
+  state.products.unshift(newProduct);
+  localStorage.setItem("adivasikala_products", JSON.stringify(state.products));
+
+  alert(`🎉 Success! Your craft has been listed with GI Code ${giCode} at Fair Price ₹${finalPrice.toLocaleString()}!`);
+  renderProducts();
+  switchTab("marketplace");
 }
 
-async function simulateUPIWithdraw() {
-  try {
-    const res = await fetch(`${API_BASE}/api/artisan/ART-001/disburse_full`, { method: "POST" });
-    const data = await res.json();
-    alert(`💳 Payout Successful: ₹2,500 transferred to Mangal Singh Jhankar's UPI (mangal.bastar@sbi) via Jan Dhan Direct Benefit Transfer!`);
-    loadArtisans();
-  } catch (err) {
-    alert("Withdrawal failed");
-  }
+function simulateUPIWithdraw() {
+  const artisan = state.artisans[0];
+  artisan.wallet_balance += 2500;
+  localStorage.setItem("adivasikala_artisans", JSON.stringify(state.artisans));
+  document.getElementById("artisan-wallet-balance").textContent = `₹${artisan.wallet_balance.toLocaleString()}`;
+  alert(`💳 Payout Successful: ₹2,500 transferred to ${artisan.name}'s UPI (${artisan.upi_id}) via Jan Dhan Direct Benefit Transfer!`);
 }
 
 // ---------------- LOGISTICS & INDIA POST DISPATCH HUB ----------------
@@ -967,11 +1259,11 @@ async function simulateUPIWithdraw() {
 async function loadOrders() {
   try {
     const res = await fetch(`${API_BASE}/api/orders`);
-    state.orders = await res.json();
-    renderOrders();
-  } catch (err) {
-    console.error("Failed to load orders:", err);
-  }
+    if (res.ok) {
+      state.orders = await res.json();
+    }
+  } catch (err) {}
+  renderOrders();
 }
 
 function renderOrders() {
@@ -1021,7 +1313,6 @@ function renderOrders() {
           </div>
         </div>
 
-        <!-- Step Tracker -->
         <div class="bg-stone-50 rounded-xl p-3 text-xs">
           <div class="font-semibold text-stone-700 mb-2 flex items-center gap-1">
             <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-700"></i> Last-Mile Milestone Track:
@@ -1052,7 +1343,6 @@ function viewGeneratedWaybill(consignmentNo) {
 
   container.innerHTML = `
     <div id="printable-waybill" class="border-2 border-stone-800 p-6 rounded-lg bg-white font-sans text-stone-900">
-      <!-- India Post Header -->
       <div class="flex items-center justify-between border-b-2 border-stone-800 pb-4 mb-4">
         <div class="flex items-center gap-3">
           <div class="w-12 h-12 bg-red-700 text-white font-black text-xl rounded flex items-center justify-center">
@@ -1071,14 +1361,12 @@ function viewGeneratedWaybill(consignmentNo) {
         </div>
       </div>
 
-      <!-- Barcode Area -->
       <div class="text-center py-4 bg-stone-50 border border-stone-300 rounded mb-4">
         <div class="font-mono text-2xl font-black tracking-widest text-stone-900">${order.waybill_number || 'IP-CG-88291048-IN'}</div>
         <div class="w-64 h-8 bg-[repeating-linear-gradient(90deg,#000,#000_2px,transparent_2px,transparent_4px)] mx-auto my-2"></div>
         <p class="text-[11px] text-stone-500 font-mono">Consignment Barcode (Scan at Gram Panchayat Postal Counter)</p>
       </div>
 
-      <!-- From / To Table -->
       <div class="grid grid-cols-2 gap-4 border border-stone-300 rounded p-4 mb-4 text-xs">
         <div class="border-r border-stone-200 pr-3">
           <h4 class="font-black text-stone-800 uppercase tracking-wider mb-1 text-[11px]">BOOKED FROM (Origin Hub):</h4>
@@ -1096,11 +1384,10 @@ function viewGeneratedWaybill(consignmentNo) {
         </div>
       </div>
 
-      <!-- Parcel Specs -->
       <div class="grid grid-cols-4 gap-2 bg-stone-100 p-3 rounded text-[11px] mb-4">
         <div>
           <span class="text-stone-500 block">Declared Value:</span>
-          <span class="font-bold text-stone-900">₹${order.total_amount}</span>
+          <span class="font-bold text-stone-900">₹${order.total_amount.toLocaleString()}</span>
         </div>
         <div>
           <span class="text-stone-500 block">Weight:</span>
@@ -1137,14 +1424,14 @@ function printWaybill() {
 
 // ---------------- CERTIFICATE OF AUTHENTICITY VERIFIER ----------------
 
-async function viewGeneratedCertificate(certId) {
+function viewGeneratedCertificate(certId) {
   closeSuccessModal();
   switchTab("verifier");
   document.getElementById("cert-search-input").value = certId;
   verifyCertificateById(certId);
 }
 
-async function handleCertSearchSubmit(event) {
+function handleCertSearchSubmit(event) {
   event.preventDefault();
   const certId = document.getElementById("cert-search-input").value.trim();
   if (certId) {
@@ -1157,92 +1444,92 @@ async function verifyCertificateById(certId) {
   container.innerHTML = `<div class="py-8 text-center text-stone-500"><i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Verifying cryptographic GI tag seal...</div>`;
   lucide.createIcons();
 
+  let c = state.certificates[certId];
+
   try {
     const res = await fetch(`${API_BASE}/api/verify/${certId}`);
-    if (!res.ok) throw new Error("Certificate not found or invalid.");
-    const c = await res.json();
+    if (res.ok) {
+      c = await res.json();
+    }
+  } catch (err) {}
 
-    container.innerHTML = `
-      <div class="border-4 border-double border-amber-700/60 p-8 rounded-3xl bg-gradient-to-b from-amber-50/50 to-stone-50 shadow-xl max-w-2xl mx-auto text-stone-900 relative overflow-hidden">
-        <!-- Watermark -->
-        <div class="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
-          <i data-lucide="award" class="w-96 h-96 text-amber-900"></i>
-        </div>
-
-        <div class="text-center mb-6 relative">
-          <div class="inline-flex items-center gap-2 bg-amber-800 text-white text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wider mb-2">
-            <i data-lucide="shield-check" class="w-4 h-4 text-amber-300"></i> Government Verified Authenticity
-          </div>
-          <h2 class="text-2xl font-serif font-black text-amber-950">Certificate of Tribal Craft Provenance</h2>
-          <p class="text-xs text-stone-600">Issued under Geographical Indications Registry & TRIFED Chhattisgarh</p>
-        </div>
-
-        <div class="grid grid-cols-3 gap-4 mb-6 bg-white/80 p-4 rounded-2xl border border-amber-200/70 text-xs">
-          <div>
-            <span class="text-stone-500 block text-[11px]">Certificate ID:</span>
-            <span class="font-mono font-bold text-amber-900">${c.id}</span>
-          </div>
-          <div>
-            <span class="text-stone-500 block text-[11px]">GI Tag Number:</span>
-            <span class="font-bold text-stone-900">${c.gi_tag_number}</span>
-          </div>
-          <div>
-            <span class="text-stone-500 block text-[11px]">Issued Date:</span>
-            <span class="font-bold text-stone-900">${c.issued_date}</span>
-          </div>
-        </div>
-
-        <div class="space-y-3 text-xs bg-white/80 p-4 rounded-2xl border border-stone-200 mb-6">
-          <div class="flex justify-between pb-2 border-b border-stone-100">
-            <span class="text-stone-500">Craft Name:</span>
-            <span class="font-bold text-stone-900 text-sm">${c.product_title}</span>
-          </div>
-          <div class="flex justify-between pb-2 border-b border-stone-100">
-            <span class="text-stone-500">Master Artisan:</span>
-            <span class="font-bold text-stone-900">${c.artisan_name} (${c.badge || 'Certified Master'})</span>
-          </div>
-          <div class="flex justify-between pb-2 border-b border-stone-100">
-            <span class="text-stone-500">Village Cluster & District:</span>
-            <span class="font-bold text-stone-900">${c.village}, ${c.district}, Chhattisgarh</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-stone-500">Material Integrity:</span>
-            <span class="font-bold text-emerald-800">${c.material}</span>
-          </div>
-        </div>
-
-        <!-- Cryptographic Proof -->
-        <div class="bg-stone-900 text-stone-300 p-3 rounded-xl font-mono text-[11px] mb-6 flex items-center justify-between">
-          <div class="truncate mr-2">
-            <span class="text-amber-400 block font-sans text-[10px] uppercase font-bold">Cryptographic Provenance Hash:</span>
-            ${c.blockchain_hash}
-          </div>
-          <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400 shrink-0"></i>
-        </div>
-
-        <div class="flex items-center justify-between text-xs text-stone-500 pt-3 border-t border-amber-200">
-          <div>
-            <p class="font-bold text-stone-800">Chhattisgarh Handicrafts Development Board</p>
-            <p class="text-[10px]">Government of Chhattisgarh</p>
-          </div>
-          <div class="text-right">
-            <p class="font-bold text-stone-800">Tribal Co-operative Marketing Federation</p>
-            <p class="text-[10px]">TRIFED Ministry of Tribal Affairs</p>
-          </div>
-        </div>
-      </div>
-    `;
-    lucide.createIcons();
-  } catch (err) {
+  if (!c) {
     container.innerHTML = `
       <div class="bg-red-50 border border-red-200 text-red-800 p-6 rounded-2xl max-w-md mx-auto text-center">
         <i data-lucide="alert-triangle" class="w-8 h-8 text-red-600 mx-auto mb-2"></i>
         <h4 class="font-bold text-base mb-1">Invalid or Unverified Certificate</h4>
-        <p class="text-xs">No matching GI provenance record found for certificate ID "${certId}". Ensure the QR code was issued via the official AdivasiKala portal.</p>
+        <p class="text-xs">No matching GI provenance record found for certificate ID "${certId}".</p>
       </div>
     `;
     lucide.createIcons();
+    return;
   }
+
+  container.innerHTML = `
+    <div class="border-4 border-double border-amber-700/60 p-8 rounded-3xl bg-gradient-to-b from-amber-50/50 to-stone-50 shadow-xl max-w-2xl mx-auto text-stone-900 relative overflow-hidden">
+      <div class="text-center mb-6 relative">
+        <div class="inline-flex items-center gap-2 bg-amber-800 text-white text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wider mb-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-amber-300"></i> Government Verified Authenticity
+        </div>
+        <h2 class="text-2xl font-serif font-black text-amber-950">Certificate of Tribal Craft Provenance</h2>
+        <p class="text-xs text-stone-600">Issued under Geographical Indications Registry & TRIFED Chhattisgarh</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 mb-6 bg-white/80 p-4 rounded-2xl border border-amber-200/70 text-xs">
+        <div>
+          <span class="text-stone-500 block text-[11px]">Certificate ID:</span>
+          <span class="font-mono font-bold text-amber-900">${c.id}</span>
+        </div>
+        <div>
+          <span class="text-stone-500 block text-[11px]">GI Tag Number:</span>
+          <span class="font-bold text-stone-900">${c.gi_tag_number}</span>
+        </div>
+        <div>
+          <span class="text-stone-500 block text-[11px]">Issued Date:</span>
+          <span class="font-bold text-stone-900">${c.issued_date}</span>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs bg-white/80 p-4 rounded-2xl border border-stone-200 mb-6">
+        <div class="flex justify-between pb-2 border-b border-stone-100">
+          <span class="text-stone-500">Craft Name:</span>
+          <span class="font-bold text-stone-900 text-sm">${c.product_title}</span>
+        </div>
+        <div class="flex justify-between pb-2 border-b border-stone-100">
+          <span class="text-stone-500">Master Artisan:</span>
+          <span class="font-bold text-stone-900">${c.artisan_name} (${c.badge || 'Certified Master'})</span>
+        </div>
+        <div class="flex justify-between pb-2 border-b border-stone-100">
+          <span class="text-stone-500">Village Cluster:</span>
+          <span class="font-bold text-stone-900">${c.village}, ${c.district}, Chhattisgarh</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-stone-500">Material Integrity:</span>
+          <span class="font-bold text-emerald-800">${c.material}</span>
+        </div>
+      </div>
+
+      <div class="bg-stone-900 text-stone-300 p-3 rounded-xl font-mono text-[11px] mb-6 flex items-center justify-between">
+        <div class="truncate mr-2">
+          <span class="text-amber-400 block font-sans text-[10px] uppercase font-bold">Cryptographic Provenance Hash:</span>
+          ${c.blockchain_hash}
+        </div>
+        <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-stone-500 pt-3 border-t border-amber-200">
+        <div>
+          <p class="font-bold text-stone-800">Chhattisgarh Handicrafts Board</p>
+          <p class="text-[10px]">Government of Chhattisgarh</p>
+        </div>
+        <div class="text-right">
+          <p class="font-bold text-stone-800">TRIFED</p>
+          <p class="text-[10px]">Ministry of Tribal Affairs</p>
+        </div>
+      </div>
+    </div>
+  `;
+  lucide.createIcons();
 }
 
 // ---------------- STATE & TRIFED ANALYTICS ----------------
@@ -1250,11 +1537,27 @@ async function verifyCertificateById(certId) {
 async function loadAnalytics() {
   try {
     const res = await fetch(`${API_BASE}/api/admin/analytics`);
-    state.analytics = await res.json();
-    renderAnalytics();
-  } catch (err) {
-    console.error("Failed to load analytics:", err);
+    if (res.ok) state.analytics = await res.json();
+  } catch (err) {}
+
+  if (!state.analytics) {
+    const totalGmv = state.orders.reduce((acc, o) => acc + (o.total_amount || 0), 0);
+    state.analytics = {
+      total_artisans_onboarded: state.artisans.length,
+      total_products_listed: state.products.length,
+      total_orders_fulfilled: state.orders.length,
+      total_gross_merchandise_value: totalGmv,
+      average_artisan_realization_rate: "86.4%",
+      districts_covered: [
+        { district: "Kondagaon (Bastar)", artisan_count: 1, product_count: 2, cluster_inventory_value: 17034 },
+        { district: "Bastar", artisan_count: 1, product_count: 1, cluster_inventory_value: 4148 },
+        { district: "Kawardha (Kabirdham)", artisan_count: 1, product_count: 1, cluster_inventory_value: 4832 },
+        { district: "Surguja", artisan_count: 1, product_count: 1, cluster_inventory_value: 2655 }
+      ]
+    };
   }
+
+  renderAnalytics();
 }
 
 function renderAnalytics() {
@@ -1278,7 +1581,7 @@ function renderAnalytics() {
           <span class="text-xs bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-semibold">${d.artisan_count} Artisans</span>
         </div>
         <div class="text-xs text-stone-600 space-y-1">
-          <p>Active Crafts Listed: <strong>${d.product_count}</strong></p>
+          <p>Active Crafts: <strong>${d.product_count}</strong></p>
           <p>Inventory Value: <strong>₹${d.cluster_inventory_value.toLocaleString()}</strong></p>
         </div>
       </div>
@@ -1290,17 +1593,14 @@ function renderAnalytics() {
 async function loadArtisans() {
   try {
     const res = await fetch(`${API_BASE}/api/artisans`);
-    state.artisans = await res.json();
-    
-    // Update artisan wallet in artisan portal view
-    if (state.artisans.length > 0) {
-      const mainArtisan = state.artisans[0];
-      const walletEl = document.getElementById("artisan-wallet-balance");
-      const creditEl = document.getElementById("artisan-credit-score");
-      if (walletEl) walletEl.textContent = `₹${mainArtisan.wallet_balance.toLocaleString()}`;
-      if (creditEl) creditEl.textContent = mainArtisan.credit_score;
-    }
-  } catch (err) {
-    console.error("Failed to load artisans:", err);
+    if (res.ok) state.artisans = await res.json();
+  } catch (err) {}
+
+  if (state.artisans.length > 0) {
+    const mainArtisan = state.artisans[0];
+    const walletEl = document.getElementById("artisan-wallet-balance");
+    const creditEl = document.getElementById("artisan-credit-score");
+    if (walletEl) walletEl.textContent = `₹${mainArtisan.wallet_balance.toLocaleString()}`;
+    if (creditEl) creditEl.textContent = mainArtisan.credit_score;
   }
 }
