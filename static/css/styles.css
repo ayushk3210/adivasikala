@@ -1,0 +1,100 @@
+/* AdivasiKala Custom Styles & Tribal Theme Accents */
+
+:root {
+  --primary-terracotta: #c85a32;
+  --primary-brass: #b8860b;
+  --tribal-dark: #1e1b18;
+  --tribal-earth: #f4ede4;
+  --accent-forest: #2d5a27;
+  --border-subtle: #e5dcd3;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background-color: #faf7f2;
+  color: #262320;
+}
+
+/* Tribal motif top border */
+.tribal-pattern-border {
+  background: repeating-linear-gradient(
+    45deg,
+    #b8860b,
+    #b8860b 10px,
+    #c85a32 10px,
+    #c85a32 20px,
+    #2d5a27 20px,
+    #2d5a27 30px
+  );
+  height: 4px;
+}
+
+/* Glassmorphism utility */
+.glass-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(229, 220, 211, 0.8);
+}
+
+/* Pulse animation for microphone */
+@keyframes mic-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(200, 90, 50, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 20px rgba(200, 90, 50, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(200, 90, 50, 0);
+  }
+}
+
+.recording-active {
+  animation: mic-pulse 1.5s infinite;
+  background-color: #dc2626 !important;
+  color: white !important;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1ede7;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4c8bd;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b5a494;
+}
+
+/* 3D Canvas container */
+#craft-3d-canvas {
+  width: 100%;
+  height: 380px;
+  background: radial-gradient(circle at center, #2c2824 0%, #171513 100%);
+  border-radius: 12px;
+  cursor: grab;
+}
+#craft-3d-canvas:active {
+  cursor: grabbing;
+}
+
+/* Printable Waybill Styles */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-waybill, #printable-waybill * {
+    visibility: visible;
+  }
+  #printable-waybill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+}
